@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Serialization;
 
 namespace Translator.Models
 {
@@ -26,10 +27,13 @@ namespace Translator.Models
         };
 
         /// <summary>Kayıttaki dil listede yoksa (eski veya elle düzenlenmiş dosya) null.</summary>
+        [JsonIgnore]
         public Language Source => Language.FromCode(SourceCode);
+        [JsonIgnore]
         public Language Target => Language.FromCode(TargetCode);
 
         /// <summary>Arayüzde gösterilecek kısa dil çifti, ör. "TR → EN".</summary>
+        [JsonIgnore]
         public string LanguagePair => (SourceCode ?? "?").ToUpperInvariant() + " → " + (TargetCode ?? "?").ToUpperInvariant();
 
         /// <summary>Aynı metnin aynı dillere çevirisi mi? (Geçmişte tekrar eden kayıt tutulmaz.)</summary>
@@ -40,6 +44,7 @@ namespace Translator.Models
             string.Equals(SourceText, other.SourceText, StringComparison.Ordinal);
 
         /// <summary>Kayıt kullanılabilir mi? (Bozuk dosyadan gelen eksik kayıtlar atlanır.)</summary>
+        [JsonIgnore]
         public bool IsValid =>
             !string.IsNullOrWhiteSpace(SourceCode) && !string.IsNullOrWhiteSpace(TargetCode) &&
             !string.IsNullOrEmpty(SourceText) && TranslatedText != null;

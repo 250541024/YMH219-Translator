@@ -21,14 +21,18 @@ namespace Translator
         private static readonly Color CountColor = Color.FromArgb(100, 116, 139);
 
         private readonly ITranslationService service;
+        private readonly TranslationHistory history = new TranslationHistory();
+        private readonly HistoryStore historyStore;
         private CancellationTokenSource cancellation;
 
-        public MainForm() : this(new MyMemoryTranslationService()) { }
+        public MainForm() : this(new MyMemoryTranslationService(), new HistoryStore(HistoryStore.DefaultPath)) { }
 
-        public MainForm(ITranslationService service)
+        public MainForm(ITranslationService service, HistoryStore historyStore)
         {
             this.service = service ?? throw new ArgumentNullException(nameof(service));
+            this.historyStore = historyStore ?? throw new ArgumentNullException(nameof(historyStore));
             InitializeComponent();
+            history.Changed += (s, e) => RefreshHistoryList();
 
             lblSubtitle.Text = "Yazdığınız metni seçtiğiniz dile çevirir.  Servis: " + service.Name;
             txtSource.MaxLength = service.MaxTextLength;
@@ -45,6 +49,7 @@ namespace Translator
             cmbTarget.SelectedItem = Language.English;
 
             UpdateCount();
+            RefreshHistoryList();
             SetStatus("●  HAZIR", ReadyColor);
         }
 
@@ -136,6 +141,9 @@ namespace Translator
             SetStatus("●  HAZIR", ReadyColor);
             tsslStatus.Text = result.Source.Name + " → " + result.Target.Name + " çevrildi (" +
                               result.Duration.TotalSeconds.ToString("0.00") + " sn).";
+
+            history.Add(result);
+            SaveHistory();
         }
 
         /// <summary>İstek sürerken düğmeleri ve göstergeleri ayarlar; arayüz kullanılabilir kalır.</summary>
@@ -154,6 +162,127 @@ namespace Translator
                 lblMatch.Text = "";
             }
         }
+
+        // ---------------------------------------------------------------
+        //  Çeviri geçmişi
+        // ---------------------------------------------------------------
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            LoadHistory();
+        }
+
+        private void LoadHistory()
+        {
+            try
+            {
+                history.ReplaceAll(historyStore.Load());
+                if (history.Count > 0)
+                    tsslStatus.Text = "Önceki oturumlardan " + history.Count + " çeviri yüklendi.";
+            }
+            catch (HistoryFileException ex)
+            {
+                // Bozuk geçmiş dosyası uygulamayı durdurmasın: dosya kenara alınır, boş geçmişle devam edilir
+                string movedTo = historyStore.MoveAsideCorruptFile();
+                history.Clear();
+                ShowError(ex.Message + "\n\nYeni, boş bir geçmişle devam ediliyor." +
+                          (movedTo != null ? "\nEski dosya şuraya taşındı:\n" + movedTo : ""),
+                          "Geçmiş okunamadı", MessageBoxIcon.Warning);
+            }
+        }
+
+        /// <summary>Her çeviriden sonra geçmiş dosyaya yazılır; yazılamazsa yalnızca durum çubuğunda bildirilir.</summary>
+        private void SaveHistory()
+        {
+            try
+            {
+                historyStore.Save(history.Entries);
+            }
+            catch (HistoryFileException ex)
+            {
+                tsslStatus.Text = "Uyarı: " + FirstLine(ex.Message) + " (geçmiş yalnızca bu oturumda tutulacak)";
+            }
+        }
+
+        private void RefreshHistoryList()
+        {
+            lvHistory.BeginUpdate();
+            lvHistory.Items.Clear();
+            foreach (HistoryEntry entry in history.Entries)
+            {
+                var item = new ListViewItem(entry.Time.ToString(entry.Time.Date == DateTime.Today ? "HH:mm" : "dd.MM"));
+                item.SubItems.Add(entry.LanguagePair);
+                item.SubItems.Add(OneLine(entry.SourceText));
+                item.SubItems.Add(OneLine(entry.TranslatedText));
+                item.ToolTipText = entry.SourceText + "\n→ " + entry.TranslatedText;
+                item.Tag = entry;
+                lvHistory.Items.Add(item);
+            }
+            lvHistory.EndUpdate();
+
+            lblHistoryInfo.Text = history.Count == 0
+                ? "Henüz çeviri yok. Yaptığınız çeviriler burada listelenir."
+                : history.Count + " kayıt. Bir kaydı tekrar açmak için çift tıklayın.";
+            btnExportHistory.Enabled = btnClearHistory.Enabled = history.Count > 0;
+        }
+
+        /// <summary>Geçmişteki kayda çift tıklanınca (veya Enter) metin, çeviri ve diller geri yüklenir.</summary>
+        private void LvHistory_ItemActivate(object sender, EventArgs e)
+        {
+            if (IsBusy || lvHistory.SelectedItems.Count == 0) return;
+            var entry = (HistoryEntry)lvHistory.SelectedItems[0].Tag;
+            if (entry.Source == null || entry.Target == null)
+            {
+                tsslStatus.Text = "Bu kayıttaki dil artık listede yok: " + entry.LanguagePair;
+                return;
+            }
+
+            cmbSource.SelectedItem = entry.Source;
+            cmbTarget.SelectedItem = entry.Target;
+            txtSource.Text = entry.SourceText;
+            txtTarget.Text = entry.TranslatedText;
+            lblMatch.Text = entry.MatchQuality.HasValue ? "Eşleşme kalitesi: %" + (entry.MatchQuality.Value * 100).ToString("0") : "";
+            tsslStatus.Text = "Geçmişten açıldı: " + entry.Time.ToString("dd.MM.yyyy HH:mm") + "  " + entry.LanguagePair;
+        }
+
+        private void BtnExportHistory_Click(object sender, EventArgs e)
+        {
+            if (history.Count == 0) return;
+            using (var dialog = new SaveFileDialog())
+            {
+                dialog.Title = "Çeviri geçmişini kaydet";
+                dialog.Filter = HistoryExporter.FileFilter;
+                dialog.FileName = HistoryExporter.SuggestFileName(DateTime.Now);
+                dialog.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+                try
+                {
+                    HistoryExporter.Export(history.Entries, dialog.FileName);
+                    tsslStatus.Text = history.Count + " kayıt kaydedildi: " + dialog.FileName;
+                }
+                catch (HistoryFileException ex)
+                {
+                    ShowError(ex.Message, "Kaydedilemedi", MessageBoxIcon.Warning);
+                }
+            }
+        }
+
+        private void BtnClearHistory_Click(object sender, EventArgs e)
+        {
+            if (history.Count == 0) return;
+            DialogResult answer = MessageBox.Show(this,
+                history.Count + " kayıtlık çeviri geçmişi silinsin mi?\nBu işlem geri alınamaz.",
+                "Geçmişi temizle", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+            if (answer != DialogResult.Yes) return;
+
+            history.Clear();
+            SaveHistory();
+            tsslStatus.Text = "Çeviri geçmişi temizlendi.";
+        }
+
+        private static string OneLine(string text) => (text ?? "").Replace("\r\n", " ").Replace('\n', ' ');
 
         // ---------------------------------------------------------------
         //  Diğer kontroller

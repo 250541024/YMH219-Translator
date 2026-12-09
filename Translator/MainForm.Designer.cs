@@ -36,7 +36,17 @@ namespace Translator
             statusStrip = new System.Windows.Forms.StatusStrip();
             tsslStatus = new System.Windows.Forms.ToolStripStatusLabel();
             toolTip = new System.Windows.Forms.ToolTip();
+            grpHistory = new System.Windows.Forms.GroupBox();
+            lvHistory = new System.Windows.Forms.ListView();
+            colTime = new System.Windows.Forms.ColumnHeader();
+            colPair = new System.Windows.Forms.ColumnHeader();
+            colText = new System.Windows.Forms.ColumnHeader();
+            colTranslation = new System.Windows.Forms.ColumnHeader();
+            lblHistoryInfo = new System.Windows.Forms.Label();
+            btnExportHistory = new System.Windows.Forms.Button();
+            btnClearHistory = new System.Windows.Forms.Button();
             pnlHeader.SuspendLayout();
+            grpHistory.SuspendLayout();
             statusStrip.SuspendLayout();
             SuspendLayout();
             //
@@ -49,7 +59,7 @@ namespace Translator
             pnlHeader.Dock = System.Windows.Forms.DockStyle.Top;
             pnlHeader.Location = new System.Drawing.Point(0, 0);
             pnlHeader.Name = "pnlHeader";
-            pnlHeader.Size = new System.Drawing.Size(960, 72);
+            pnlHeader.Size = new System.Drawing.Size(1194, 72);
             pnlHeader.TabIndex = 0;
             //
             // lblTitle
@@ -73,7 +83,7 @@ namespace Translator
             //
             lblStatus.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             lblStatus.ForeColor = System.Drawing.Color.White;
-            lblStatus.Location = new System.Drawing.Point(726, 16);
+            lblStatus.Location = new System.Drawing.Point(960, 16);
             lblStatus.Name = "lblStatus";
             lblStatus.Size = new System.Drawing.Size(220, 40);
             lblStatus.Text = "●  HAZIR";
@@ -95,7 +105,7 @@ namespace Translator
             cmbSource.Location = new System.Drawing.Point(14, 104);
             cmbSource.MaxDropDownItems = 15;
             cmbSource.Name = "cmbSource";
-            cmbSource.Size = new System.Drawing.Size(440, 28);
+            cmbSource.Size = new System.Drawing.Size(340, 28);
             cmbSource.TabIndex = 1;
             cmbSource.SelectedIndexChanged += Languages_Changed;
             //
@@ -106,7 +116,7 @@ namespace Translator
             btnSwap.BackColor = System.Drawing.Color.White;
             btnSwap.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold);
             btnSwap.ForeColor = System.Drawing.Color.FromArgb(37, 99, 235);
-            btnSwap.Location = new System.Drawing.Point(461, 102);
+            btnSwap.Location = new System.Drawing.Point(361, 102);
             btnSwap.Name = "btnSwap";
             btnSwap.Size = new System.Drawing.Size(38, 32);
             btnSwap.TabIndex = 2;
@@ -119,7 +129,7 @@ namespace Translator
             lblTargetLang.AutoSize = true;
             lblTargetLang.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
             lblTargetLang.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
-            lblTargetLang.Location = new System.Drawing.Point(506, 84);
+            lblTargetLang.Location = new System.Drawing.Point(406, 84);
             lblTargetLang.Name = "lblTargetLang";
             lblTargetLang.Text = "Hedef dil";
             //
@@ -127,10 +137,10 @@ namespace Translator
             //
             cmbTarget.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             cmbTarget.Font = new System.Drawing.Font("Segoe UI", 11F);
-            cmbTarget.Location = new System.Drawing.Point(506, 104);
+            cmbTarget.Location = new System.Drawing.Point(406, 104);
             cmbTarget.MaxDropDownItems = 15;
             cmbTarget.Name = "cmbTarget";
-            cmbTarget.Size = new System.Drawing.Size(440, 28);
+            cmbTarget.Size = new System.Drawing.Size(340, 28);
             cmbTarget.TabIndex = 3;
             cmbTarget.SelectedIndexChanged += Languages_Changed;
             //
@@ -142,14 +152,14 @@ namespace Translator
             txtSource.Name = "txtSource";
             txtSource.PlaceholderText = "Çevirmek istediğiniz metni yazın…";
             txtSource.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            txtSource.Size = new System.Drawing.Size(440, 300);
+            txtSource.Size = new System.Drawing.Size(340, 300);
             txtSource.TabIndex = 4;
             txtSource.TextChanged += TxtSource_TextChanged;
             //
             // lblCount
             //
             lblCount.ForeColor = System.Drawing.Color.FromArgb(100, 116, 139);
-            lblCount.Location = new System.Drawing.Point(254, 446);
+            lblCount.Location = new System.Drawing.Point(154, 446);
             lblCount.Name = "lblCount";
             lblCount.Size = new System.Drawing.Size(200, 18);
             lblCount.Text = "0 / 500";
@@ -159,21 +169,21 @@ namespace Translator
             //
             txtTarget.BackColor = System.Drawing.Color.FromArgb(248, 250, 252);
             txtTarget.Font = new System.Drawing.Font("Segoe UI", 12F);
-            txtTarget.Location = new System.Drawing.Point(506, 142);
+            txtTarget.Location = new System.Drawing.Point(406, 142);
             txtTarget.Multiline = true;
             txtTarget.Name = "txtTarget";
             txtTarget.PlaceholderText = "Çeviri burada görünecek.";
             txtTarget.ReadOnly = true;
             txtTarget.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            txtTarget.Size = new System.Drawing.Size(440, 300);
+            txtTarget.Size = new System.Drawing.Size(340, 300);
             txtTarget.TabIndex = 8;
             //
             // lblMatch
             //
             lblMatch.ForeColor = System.Drawing.Color.FromArgb(100, 116, 139);
-            lblMatch.Location = new System.Drawing.Point(506, 446);
+            lblMatch.Location = new System.Drawing.Point(406, 446);
             lblMatch.Name = "lblMatch";
-            lblMatch.Size = new System.Drawing.Size(440, 18);
+            lblMatch.Size = new System.Drawing.Size(340, 18);
             lblMatch.Text = "";
             //
             // btnTranslate
@@ -185,7 +195,7 @@ namespace Translator
             btnTranslate.ForeColor = System.Drawing.Color.White;
             btnTranslate.Location = new System.Drawing.Point(14, 474);
             btnTranslate.Name = "btnTranslate";
-            btnTranslate.Size = new System.Drawing.Size(190, 44);
+            btnTranslate.Size = new System.Drawing.Size(170, 44);
             btnTranslate.TabIndex = 5;
             btnTranslate.Text = "Çevir";
             btnTranslate.UseVisualStyleBackColor = false;
@@ -194,7 +204,7 @@ namespace Translator
             // btnClear
             //
             btnClear.Font = new System.Drawing.Font("Segoe UI", 10F);
-            btnClear.Location = new System.Drawing.Point(212, 474);
+            btnClear.Location = new System.Drawing.Point(192, 474);
             btnClear.Name = "btnClear";
             btnClear.Size = new System.Drawing.Size(110, 44);
             btnClear.TabIndex = 6;
@@ -204,17 +214,17 @@ namespace Translator
             //
             // barBusy
             //
-            barBusy.Location = new System.Drawing.Point(334, 488);
+            barBusy.Location = new System.Drawing.Point(0, 72);
             barBusy.MarqueeAnimationSpeed = 25;
             barBusy.Name = "barBusy";
-            barBusy.Size = new System.Drawing.Size(120, 16);
+            barBusy.Size = new System.Drawing.Size(1194, 5);
             barBusy.Style = System.Windows.Forms.ProgressBarStyle.Marquee;
             barBusy.Visible = false;
             //
             // btnCopy
             //
             btnCopy.Font = new System.Drawing.Font("Segoe UI", 10F);
-            btnCopy.Location = new System.Drawing.Point(506, 474);
+            btnCopy.Location = new System.Drawing.Point(406, 474);
             btnCopy.Name = "btnCopy";
             btnCopy.Size = new System.Drawing.Size(150, 44);
             btnCopy.TabIndex = 7;
@@ -222,12 +232,82 @@ namespace Translator
             btnCopy.UseVisualStyleBackColor = true;
             btnCopy.Click += BtnCopy_Click;
             //
+            // grpHistory
+            //
+            grpHistory.Controls.Add(btnClearHistory);
+            grpHistory.Controls.Add(btnExportHistory);
+            grpHistory.Controls.Add(lblHistoryInfo);
+            grpHistory.Controls.Add(lvHistory);
+            grpHistory.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            grpHistory.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59);
+            grpHistory.Location = new System.Drawing.Point(762, 84);
+            grpHistory.Name = "grpHistory";
+            grpHistory.Size = new System.Drawing.Size(418, 438);
+            grpHistory.TabIndex = 9;
+            grpHistory.TabStop = false;
+            grpHistory.Text = "Çeviri Geçmişi";
+            //
+            // lvHistory
+            //
+            lvHistory.Columns.AddRange(new System.Windows.Forms.ColumnHeader[] { colTime, colPair, colText, colTranslation });
+            lvHistory.Font = new System.Drawing.Font("Segoe UI", 9F);
+            lvHistory.FullRowSelect = true;
+            lvHistory.HeaderStyle = System.Windows.Forms.ColumnHeaderStyle.Nonclickable;
+            lvHistory.Location = new System.Drawing.Point(10, 22);
+            lvHistory.MultiSelect = false;
+            lvHistory.Name = "lvHistory";
+            lvHistory.ShowItemToolTips = true;
+            lvHistory.Size = new System.Drawing.Size(398, 330);
+            lvHistory.TabIndex = 0;
+            lvHistory.UseCompatibleStateImageBehavior = false;
+            lvHistory.View = System.Windows.Forms.View.Details;
+            lvHistory.ItemActivate += LvHistory_ItemActivate;
+            colTime.Text = "Saat";
+            colTime.Width = 44;
+            colPair.Text = "Diller";
+            colPair.Width = 80;
+            colText.Text = "Metin";
+            colText.Width = 124;
+            colTranslation.Text = "Çeviri";
+            colTranslation.Width = 124;
+            //
+            // lblHistoryInfo
+            //
+            lblHistoryInfo.Font = new System.Drawing.Font("Segoe UI", 8.5F);
+            lblHistoryInfo.ForeColor = System.Drawing.Color.FromArgb(100, 116, 139);
+            lblHistoryInfo.Location = new System.Drawing.Point(10, 356);
+            lblHistoryInfo.Name = "lblHistoryInfo";
+            lblHistoryInfo.Size = new System.Drawing.Size(398, 28);
+            lblHistoryInfo.Text = "Henüz çeviri yok.";
+            //
+            // btnExportHistory
+            //
+            btnExportHistory.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            btnExportHistory.Location = new System.Drawing.Point(10, 388);
+            btnExportHistory.Name = "btnExportHistory";
+            btnExportHistory.Size = new System.Drawing.Size(196, 40);
+            btnExportHistory.TabIndex = 1;
+            btnExportHistory.Text = "Geçmişi Dosyaya Kaydet…";
+            btnExportHistory.UseVisualStyleBackColor = true;
+            btnExportHistory.Click += BtnExportHistory_Click;
+            //
+            // btnClearHistory
+            //
+            btnClearHistory.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            btnClearHistory.Location = new System.Drawing.Point(212, 388);
+            btnClearHistory.Name = "btnClearHistory";
+            btnClearHistory.Size = new System.Drawing.Size(196, 40);
+            btnClearHistory.TabIndex = 2;
+            btnClearHistory.Text = "Geçmişi Temizle";
+            btnClearHistory.UseVisualStyleBackColor = true;
+            btnClearHistory.Click += BtnClearHistory_Click;
+            //
             // statusStrip
             //
             statusStrip.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { tsslStatus });
             statusStrip.Location = new System.Drawing.Point(0, 538);
             statusStrip.Name = "statusStrip";
-            statusStrip.Size = new System.Drawing.Size(960, 22);
+            statusStrip.Size = new System.Drawing.Size(1194, 22);
             //
             // tsslStatus
             //
@@ -241,8 +321,9 @@ namespace Translator
             AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             BackColor = System.Drawing.Color.FromArgb(241, 245, 249);
-            ClientSize = new System.Drawing.Size(960, 560);
+            ClientSize = new System.Drawing.Size(1194, 560);
             Controls.Add(statusStrip);
+            Controls.Add(grpHistory);
             Controls.Add(btnCopy);
             Controls.Add(barBusy);
             Controls.Add(btnClear);
@@ -265,6 +346,7 @@ namespace Translator
             Text = "Çok Dilli Sözlük ve Çeviri";
             pnlHeader.ResumeLayout(false);
             pnlHeader.PerformLayout();
+            grpHistory.ResumeLayout(false);
             statusStrip.ResumeLayout(false);
             statusStrip.PerformLayout();
             ResumeLayout(false);
@@ -291,5 +373,14 @@ namespace Translator
         private System.Windows.Forms.StatusStrip statusStrip;
         private System.Windows.Forms.ToolStripStatusLabel tsslStatus;
         private System.Windows.Forms.ToolTip toolTip;
+        private System.Windows.Forms.GroupBox grpHistory;
+        private System.Windows.Forms.ListView lvHistory;
+        private System.Windows.Forms.ColumnHeader colTime;
+        private System.Windows.Forms.ColumnHeader colPair;
+        private System.Windows.Forms.ColumnHeader colText;
+        private System.Windows.Forms.ColumnHeader colTranslation;
+        private System.Windows.Forms.Label lblHistoryInfo;
+        private System.Windows.Forms.Button btnExportHistory;
+        private System.Windows.Forms.Button btnClearHistory;
     }
 }
