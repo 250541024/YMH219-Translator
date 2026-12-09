@@ -11,7 +11,7 @@ C# ve Windows Forms ile yazılmış bir masaüstü çeviri uygulaması. Kullanı
 
 ## Ekran Görüntüleri
 
-**Çeviri:** Türkçe → İngilizce çeviri. Altta eşleşme kalitesi ve isteğin süresi gösterilir.
+**Çeviri ve geçmiş:** Türkçe → İngilizce çeviri. Altta eşleşme kalitesi ve isteğin süresi, sağda çeviri geçmişi gösterilir.
 
 ![Çeviri](docs/screenshots/01-ceviri.png)
 
@@ -28,11 +28,12 @@ C# ve Windows Forms ile yazılmış bir masaüstü çeviri uygulaması. Kullanı
 | Teknoloji | Açıklama |
 |---|---|
 | C# / .NET 10 | Uygulama dili ve çalışma ortamı |
-| Windows Forms | Masaüstü arayüz (`TextBox`, `ComboBox`, `Button`, `ProgressBar`, `StatusStrip`) |
+| Windows Forms | Masaüstü arayüz (`TextBox`, `ComboBox`, `Button`, `ListView`, `ProgressBar`, `StatusStrip`) |
 | `System.Net.Http.HttpClient` | Çeviri servisine HTTP isteği |
 | `async` / `await`, `CancellationToken` | Arayüzü bloklamadan istek, isteği iptal etme |
 | `System.Text.Json` | Servisin JSON cevabını C# sınıflarına çözümleme |
 | **MyMemory API** | Çeviri web servisi: <https://mymemory.translated.net/doc/spec.php> |
+| `System.IO`, JSON dosyası | Çeviri geçmişini uygulama kapanınca da saklama |
 
 Ek NuGet paketi kullanılmadı; yukarıdakilerin hepsi .NET'in içinde gelir.
 
@@ -91,6 +92,11 @@ API anahtarı veya ek ayar gerekmez.
 
 ### İsteğe bağlı geliştirmeler
 
+- **Çeviri geçmişini tutma ve listeleme:** her başarılı çeviri sağdaki "Çeviri Geçmişi" listesine eklenir (saat, diller, metin, çeviri). En yeni kayıt en üsttedir; aynı metin aynı dillere tekrar çevrilirse tek kayıt tutulur (en fazla 200 kayıt). Bir kayda **çift tıklamak** metni, çeviriyi ve dilleri geri yükler.
+- **Geçmişi dosyaya kaydetme:**
+  - Geçmiş her çeviriden sonra otomatik olarak `%LOCALAPPDATA%\YMH219-Translator\gecmis.json` dosyasına yazılır; uygulama yeniden açılınca geri yüklenir.
+  - **Geçmişi Dosyaya Kaydet…** düğmesi geçmişi seçilen yere **TXT** (okunabilir liste) veya **CSV** (Excel'de açılır; `;` ayraçlı, BOM'lu UTF-8) olarak kaydeder.
+  - **Geçmişi Temizle** önce onay ister (varsayılan seçenek "Hayır").
 - **Hazır dil listesi (menü) ile kolay seçim:** Türkçe, İngilizce, Almanca, Arapça, Azerbaycan Türkçesi, Çince, Felemenkçe, Fransızca, İspanyolca, İtalyanca, Japonca, Korece, Portekizce, Rusça, Yunanca.
 
 ### Ek olarak
@@ -111,6 +117,8 @@ API anahtarı veya ek ayar gerekmez.
 | Günlük ücretsiz kota doldu | `ServiceException`: "Günlük ücretsiz kullanım sınırı doldu" |
 | JSON çözümlenemedi | `ServiceException`: "Beklenmeyen bir cevap geldi" |
 | Kullanıcı **İptal**'e bastı | İstek iptal edilir, durum çubuğunda bildirilir |
+| Geçmiş dosyası bozuk | `HistoryFileException`: uyarı gösterilir, bozuk dosya silinmez, `gecmis.bozuk-<tarih>.json` adıyla kenara alınır; boş geçmişle devam edilir |
+| Geçmiş dosyası yazılamadı | Durum çubuğunda uyarı; geçmiş bu oturumda bellekte tutulmaya devam eder |
 
 Çevrimdışı durumun ekran görüntüsü, internet kapatılmadan, uygulama erişilemeyen bir vekil sunucuyla (`HTTPS_PROXY=http://127.0.0.1:9`) başlatılarak alındı; uygulama için bu, bağlantının kopmasıyla aynıdır.
 
@@ -122,14 +130,18 @@ YMH219-Translator/
 ├── docs/screenshots/                    README ekran görüntüleri
 └── Translator/
     ├── Program.cs
-    ├── MainForm.cs / .Designer.cs       Arayüz: dil seçimi, çeviri, hata mesajları
+    ├── MainForm.cs / .Designer.cs       Arayüz: dil seçimi, çeviri, hata mesajları, geçmiş paneli
     ├── Models/
     │   ├── Language.cs                  Dil (kod + Türkçe ad) ve hazır dil listesi
+    │   ├── HistoryEntry.cs              Geçmişteki bir kayıt (JSON'a yazılır)
     │   └── TranslationResult.cs         Çeviri sonucu (metinler, diller, kalite, süre)
     └── Services/
         ├── ITranslationService.cs       Çeviri servisi arayüzü
         ├── MyMemoryTranslationService.cs  HttpClient + JSON + hata yönetimi
         ├── MyMemoryResponse.cs          JSON cevabının C# karşılığı
+        ├── TranslationHistory.cs        Bellekteki geçmiş listesi (Changed olayı)
+        ├── HistoryStore.cs              Geçmişi JSON dosyasına yazma/okuma
+        ├── HistoryExporter.cs           Geçmişi TXT/CSV olarak dışa aktarma
         └── TranslationException.cs      InvalidInputException, ConnectionException, ServiceException
 ```
 
@@ -140,6 +152,8 @@ YMH219-Translator/
 | **Kapsülleme** | HTTP isteği, URL oluşturma, JSON çözümleme ve hata çevirisi `MyMemoryTranslationService` içindedir; form yalnızca `TranslateAsync` çağırır. |
 | **Arayüz (soyutlama)** | Form `ITranslationService` arayüzüne bağımlıdır; başka bir API için yeni bir sınıf yazıp `new MainForm(yeniServis)` demek yeterlidir. |
 | **Kalıtım** | `InvalidInputException`, `ConnectionException` ve `ServiceException`, ortak `TranslationException` sınıfından türer; form her türe ayrı mesaj gösterir. |
+| **Olaylar (event)** | `TranslationHistory.Changed` olayı tetiklenince form listeyi yeniler; geçmiş sınıfı formu tanımaz. |
+| **Sorumlulukların ayrılması** | Geçmiş listesi (`TranslationHistory`), dosyada saklama (`HistoryStore`) ve dışa aktarma (`HistoryExporter`) ayrı sınıflardadır. |
 | **Değer nesnesi** | `Language` ve `TranslationResult` değiştirilemez (yalnızca `get`) sınıflardır. |
 
 ## Bilinen Sınırlamalar / Geliştirme Notları
