@@ -23,6 +23,10 @@ C# ve Windows Forms ile yazılmış bir masaüstü çeviri uygulaması. Kullanı
 
 ![Girdi hatası](docs/screenshots/03-girdi-hatasi.png)
 
+**Sesli okuma:** çeviri hedef dilin sesiyle okunur; okuma sürerken düğme "Durdur" olur, kullanılan ses durum çubuğunda yazar.
+
+![Sesli okuma](docs/screenshots/04-sesli-okuma.png)
+
 ## Kullanılan Teknolojiler ve NuGet Paketleri
 
 | Teknoloji | Açıklama |
@@ -34,8 +38,9 @@ C# ve Windows Forms ile yazılmış bir masaüstü çeviri uygulaması. Kullanı
 | `System.Text.Json` | Servisin JSON cevabını C# sınıflarına çözümleme |
 | **MyMemory API** | Çeviri web servisi: <https://mymemory.translated.net/doc/spec.php> |
 | `System.IO`, JSON dosyası | Çeviri geçmişini uygulama kapanınca da saklama |
+| Windows konuşma bileşeni (SAPI, COM) | Çeviriyi sesli okuma |
 
-Ek NuGet paketi kullanılmadı; yukarıdakilerin hepsi .NET'in içinde gelir.
+Ek NuGet paketi kullanılmadı; MyMemory dışındakilerin hepsi .NET veya Windows ile birlikte gelir.
 
 ### API tercihi
 
@@ -97,6 +102,7 @@ API anahtarı veya ek ayar gerekmez.
   - Geçmiş her çeviriden sonra otomatik olarak `%LOCALAPPDATA%\YMH219-Translator\gecmis.json` dosyasına yazılır; uygulama yeniden açılınca geri yüklenir.
   - **Geçmişi Dosyaya Kaydet…** düğmesi geçmişi seçilen yere **TXT** (okunabilir liste) veya **CSV** (Excel'de açılır; `;` ayraçlı, BOM'lu UTF-8) olarak kaydeder.
   - **Geçmişi Temizle** önce onay ister (varsayılan seçenek "Hayır").
+- **Çeviriyi sesli okutma:** **Çeviriyi Sesli Oku** düğmesi çeviriyi, Windows'ta o dil için yüklü olan sesle okur. Okuma arka planda sürer, arayüz donmaz; aynı düğmeyle (**Durdur**) kesilebilir.
 - **Hazır dil listesi (menü) ile kolay seçim:** Türkçe, İngilizce, Almanca, Arapça, Azerbaycan Türkçesi, Çince, Felemenkçe, Fransızca, İspanyolca, İtalyanca, Japonca, Korece, Portekizce, Rusça, Yunanca.
 
 ### Ek olarak
@@ -118,6 +124,7 @@ API anahtarı veya ek ayar gerekmez.
 | JSON çözümlenemedi | `ServiceException`: "Beklenmeyen bir cevap geldi" |
 | Kullanıcı **İptal**'e bastı | İstek iptal edilir, durum çubuğunda bildirilir |
 | Geçmiş dosyası bozuk | `HistoryFileException`: uyarı gösterilir, bozuk dosya silinmez, `gecmis.bozuk-<tarih>.json` adıyla kenara alınır; boş geçmişle devam edilir |
+| Hedef dil için yüklü ses yok veya ses aygıtı çalışmıyor | `SpeechException`: bilgi mesajı gösterilir, çeviri ekranda kalır |
 | Geçmiş dosyası yazılamadı | Durum çubuğunda uyarı; geçmiş bu oturumda bellekte tutulmaya devam eder |
 
 Çevrimdışı durumun ekran görüntüsü, internet kapatılmadan, uygulama erişilemeyen bir vekil sunucuyla (`HTTPS_PROXY=http://127.0.0.1:9`) başlatılarak alındı; uygulama için bu, bağlantının kopmasıyla aynıdır.
@@ -142,6 +149,8 @@ YMH219-Translator/
         ├── TranslationHistory.cs        Bellekteki geçmiş listesi (Changed olayı)
         ├── HistoryStore.cs              Geçmişi JSON dosyasına yazma/okuma
         ├── HistoryExporter.cs           Geçmişi TXT/CSV olarak dışa aktarma
+        ├── ISpeechService.cs            Sesli okuma arayüzü ve SpeechException
+        ├── SapiSpeechService.cs         Windows sesleriyle okuma, dile uygun sesi bulma
         └── TranslationException.cs      InvalidInputException, ConnectionException, ServiceException
 ```
 
@@ -150,7 +159,7 @@ YMH219-Translator/
 | Kavram | Projede |
 |---|---|
 | **Kapsülleme** | HTTP isteği, URL oluşturma, JSON çözümleme ve hata çevirisi `MyMemoryTranslationService` içindedir; form yalnızca `TranslateAsync` çağırır. |
-| **Arayüz (soyutlama)** | Form `ITranslationService` arayüzüne bağımlıdır; başka bir API için yeni bir sınıf yazıp `new MainForm(yeniServis)` demek yeterlidir. |
+| **Arayüz (soyutlama)** | Form `ITranslationService` arayüzüne bağımlıdır; başka bir API için yeni bir sınıf yazıp `MainForm` kurucusuna vermek yeterlidir. Sesli okuma da aynı şekilde `ISpeechService` arkasındadır. |
 | **Kalıtım** | `InvalidInputException`, `ConnectionException` ve `ServiceException`, ortak `TranslationException` sınıfından türer; form her türe ayrı mesaj gösterir. |
 | **Olaylar (event)** | `TranslationHistory.Changed` olayı tetiklenince form listeyi yeniler; geçmiş sınıfı formu tanımaz. |
 | **Sorumlulukların ayrılması** | Geçmiş listesi (`TranslationHistory`), dosyada saklama (`HistoryStore`) ve dışa aktarma (`HistoryExporter`) ayrı sınıflardadır. |
@@ -162,4 +171,5 @@ YMH219-Translator/
 - MyMemory tek istekte en fazla **500 karakter** çevirir; uygulama da girişi 500 karakterle sınırlar.
 - Anahtarsız kullanımda servisin **günlük ücretsiz kotası** vardır; dolunca uygulama bunu bildirir.
 - Çeviri kalitesi servise bağlıdır; MyMemory önce çeviri belleğinde arar, bulamazsa makine çevirisi kullanır. Uzun ve günlük dildeki cümlelerde sonuç kusurlu olabilir.
+- Sesli okuma yalnızca Windows'ta sesi yüklü olan dillerde çalışır. Ses yoksa uygulama bunu söyler; sesler **Ayarlar > Zaman ve dil > Konuşma** bölümünden eklenebilir.
 - Yalnızca Windows'ta çalışır (Windows Forms).
