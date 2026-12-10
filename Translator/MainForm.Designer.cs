@@ -9,6 +9,7 @@ namespace Translator
             if (disposing)
             {
                 components?.Dispose();
+                tmrSpeech?.Dispose();
                 cancellation?.Dispose();
             }
             base.Dispose(disposing);
@@ -33,6 +34,8 @@ namespace Translator
             btnClear = new System.Windows.Forms.Button();
             barBusy = new System.Windows.Forms.ProgressBar();
             btnCopy = new System.Windows.Forms.Button();
+            btnSpeak = new System.Windows.Forms.Button();
+            tmrSpeech = new System.Windows.Forms.Timer();
             statusStrip = new System.Windows.Forms.StatusStrip();
             tsslStatus = new System.Windows.Forms.ToolStripStatusLabel();
             toolTip = new System.Windows.Forms.ToolTip();
@@ -176,7 +179,8 @@ namespace Translator
             txtTarget.ReadOnly = true;
             txtTarget.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             txtTarget.Size = new System.Drawing.Size(340, 300);
-            txtTarget.TabIndex = 8;
+            txtTarget.TabIndex = 9;
+            txtTarget.TextChanged += TxtTarget_TextChanged;
             //
             // lblMatch
             //
@@ -232,6 +236,23 @@ namespace Translator
             btnCopy.UseVisualStyleBackColor = true;
             btnCopy.Click += BtnCopy_Click;
             //
+            // btnSpeak
+            //
+            btnSpeak.Enabled = false;
+            btnSpeak.Font = new System.Drawing.Font("Segoe UI", 10F);
+            btnSpeak.Location = new System.Drawing.Point(564, 474);
+            btnSpeak.Name = "btnSpeak";
+            btnSpeak.Size = new System.Drawing.Size(182, 44);
+            btnSpeak.TabIndex = 8;
+            btnSpeak.Text = "Çeviriyi Sesli Oku";
+            btnSpeak.UseVisualStyleBackColor = true;
+            btnSpeak.Click += BtnSpeak_Click;
+            //
+            // tmrSpeech
+            //
+            tmrSpeech.Interval = 200;
+            tmrSpeech.Tick += TmrSpeech_Tick;
+            //
             // grpHistory
             //
             grpHistory.Controls.Add(btnClearHistory);
@@ -243,7 +264,7 @@ namespace Translator
             grpHistory.Location = new System.Drawing.Point(762, 84);
             grpHistory.Name = "grpHistory";
             grpHistory.Size = new System.Drawing.Size(418, 438);
-            grpHistory.TabIndex = 9;
+            grpHistory.TabIndex = 10;
             grpHistory.TabStop = false;
             grpHistory.Text = "Çeviri Geçmişi";
             //
@@ -324,6 +345,7 @@ namespace Translator
             ClientSize = new System.Drawing.Size(1194, 560);
             Controls.Add(statusStrip);
             Controls.Add(grpHistory);
+            Controls.Add(btnSpeak);
             Controls.Add(btnCopy);
             Controls.Add(barBusy);
             Controls.Add(btnClear);
@@ -370,6 +392,8 @@ namespace Translator
         private System.Windows.Forms.Button btnClear;
         private System.Windows.Forms.ProgressBar barBusy;
         private System.Windows.Forms.Button btnCopy;
+        private System.Windows.Forms.Button btnSpeak;
+        private System.Windows.Forms.Timer tmrSpeech;
         private System.Windows.Forms.StatusStrip statusStrip;
         private System.Windows.Forms.ToolStripStatusLabel tsslStatus;
         private System.Windows.Forms.ToolTip toolTip;

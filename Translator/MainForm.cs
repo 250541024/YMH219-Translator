@@ -23,14 +23,19 @@ namespace Translator
         private readonly ITranslationService service;
         private readonly TranslationHistory history = new TranslationHistory();
         private readonly HistoryStore historyStore;
+        private readonly ISpeechService speech;
         private CancellationTokenSource cancellation;
 
-        public MainForm() : this(new MyMemoryTranslationService(), new HistoryStore(HistoryStore.DefaultPath)) { }
+        // Ekrandaki çevirinin dili. Çeviriden sonra hedef dil kutusu değiştirilse bile metin doğru sesle okunur.
+        private Language translatedLanguage;
 
-        public MainForm(ITranslationService service, HistoryStore historyStore)
+        public MainForm() : this(new MyMemoryTranslationService(), new HistoryStore(HistoryStore.DefaultPath), new SapiSpeechService()) { }
+
+        public MainForm(ITranslationService service, HistoryStore historyStore, ISpeechService speech)
         {
             this.service = service ?? throw new ArgumentNullException(nameof(service));
             this.historyStore = historyStore ?? throw new ArgumentNullException(nameof(historyStore));
+            this.speech = speech ?? throw new ArgumentNullException(nameof(speech));
             InitializeComponent();
             history.Changed += (s, e) => RefreshHistoryList();
 
@@ -135,6 +140,7 @@ namespace Translator
         private void ShowResult(TranslationResult result)
         {
             txtTarget.Text = result.TranslatedText;
+            translatedLanguage = result.Target;
             lblMatch.Text = result.MatchQuality.HasValue
                 ? "Eşleşme kalitesi: %" + (result.MatchQuality.Value * 100).ToString("0")
                 : "";
@@ -242,6 +248,7 @@ namespace Translator
             cmbTarget.SelectedItem = entry.Target;
             txtSource.Text = entry.SourceText;
             txtTarget.Text = entry.TranslatedText;
+            translatedLanguage = entry.Target;
             lblMatch.Text = entry.MatchQuality.HasValue ? "Eşleşme kalitesi: %" + (entry.MatchQuality.Value * 100).ToString("0") : "";
             tsslStatus.Text = "Geçmişten açıldı: " + entry.Time.ToString("dd.MM.yyyy HH:mm") + "  " + entry.LanguagePair;
         }
@@ -283,6 +290,56 @@ namespace Translator
         }
 
         private static string OneLine(string text) => (text ?? "").Replace("\r\n", " ").Replace('\n', ' ');
+
+        // ---------------------------------------------------------------
+        //  Sesli okuma
+        // ---------------------------------------------------------------
+
+        private void BtnSpeak_Click(object sender, EventArgs e)
+        {
+            // Okuma sürerken aynı düğme "Durdur" olarak çalışır
+            if (tmrSpeech.Enabled)
+            {
+                StopSpeech();
+                tsslStatus.Text = "Sesli okuma durduruldu.";
+                return;
+            }
+
+            try
+            {
+                string voiceName = speech.Speak(txtTarget.Text, translatedLanguage);
+                btnSpeak.Text = "Durdur";
+                tmrSpeech.Start();
+                tsslStatus.Text = "Okunuyor: " + voiceName;
+            }
+            catch (SpeechException ex)
+            {
+                tsslStatus.Text = FirstLine(ex.Message);
+                ShowError(ex.Message, "Sesli okuma", MessageBoxIcon.Information);
+            }
+        }
+
+        /// <summary>Okuma arka planda sürer; bitince düğme eski haline döner.</summary>
+        private void TmrSpeech_Tick(object sender, EventArgs e)
+        {
+            if (speech.IsSpeaking) return;
+            StopSpeech();
+            tsslStatus.Text = "Sesli okuma bitti.";
+        }
+
+        private void StopSpeech()
+        {
+            tmrSpeech.Stop();
+            speech.Stop();
+            btnSpeak.Text = "Çeviriyi Sesli Oku";
+        }
+
+        /// <summary>Çeviri değişince veya silinince eski metnin okunması kesilir.</summary>
+        private void TxtTarget_TextChanged(object sender, EventArgs e)
+        {
+            StopSpeech();
+            btnSpeak.Enabled = txtTarget.TextLength > 0;
+        }
 
         // ---------------------------------------------------------------
         //  Diğer kontroller
@@ -363,6 +420,7 @@ namespace Translator
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             cancellation?.Cancel();
+            StopSpeech();
             base.OnFormClosing(e);
         }
 
